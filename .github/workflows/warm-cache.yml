@@ -1,0 +1,40 @@
+name: Нічний прогрів кешу ptr.com.ua
+
+on:
+  schedule:
+    # 01:23 UTC = 03:23 за Києвом взимку (влітку буде 04:23)
+    - cron: "23 1 * * *"
+  workflow_dispatch: {}   # кнопка «Run workflow» для ручного запуску
+
+permissions:
+  contents: write   # потрібно для keepalive-коміту
+
+jobs:
+  warm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Прогрів кешу
+        run: python scripts/warm_cache.py
+        env:
+          WORKERS: "3"
+          PAUSE: "0.15"
+          MAX_SECONDS: "10800"
+
+      # GitHub вимикає розклад у публічному репозиторії після 60 днів без комітів.
+      # Раз на місяць робимо порожній коміт, щоб розклад не зупинився.
+      - name: Keepalive
+        if: always()
+        run: |
+          if [ "$(date +%d)" = "01" ]; then
+            git config user.name  "ptr-night-bot"
+            git config user.email "actions@users.noreply.github.com"
+            git commit --allow-empty -m "keepalive $(date +%F)"
+            git push
+          fi
