@@ -12,7 +12,7 @@ permissions:
 jobs:
   warm:
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 330
     steps:
       - uses: actions/checkout@v4
 
@@ -24,8 +24,8 @@ jobs:
         run: python scripts/warm_cache.py
         env:
           WORKERS: "2"
-          PAUSE: "0.6"
-          MAX_SECONDS: "12600"
+          PAUSE: "0.45"
+          MAX_SECONDS: "18000"
 
       # GitHub вимикає розклад у публічному репозиторії після 60 днів без комітів.
       # Раз на місяць робимо порожній коміт, щоб розклад не зупинився.
