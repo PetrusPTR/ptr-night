@@ -23,9 +23,9 @@ jobs:
       - name: Прогрів кешу
         run: python scripts/warm_cache.py
         env:
-          WORKERS: "3"
-          PAUSE: "0.15"
-          MAX_SECONDS: "10800"
+          WORKERS: "2"
+          PAUSE: "0.6"
+          MAX_SECONDS: "12600"
 
       # GitHub вимикає розклад у публічному репозиторії після 60 днів без комітів.
       # Раз на місяць робимо порожній коміт, щоб розклад не зупинився.

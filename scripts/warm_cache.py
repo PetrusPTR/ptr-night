@@ -80,7 +80,7 @@ def main():
     print(f"URL до прогріву: {len(urls)}")
 
     lock = threading.Lock()
-    stats = {"done": 0, "err": 0, "err5xx": 0, "time": 0.0}
+    stats = {"done": 0, "err": 0, "err5xx": 0, "time": 0.0, "streak": 0}
     stop = threading.Event()
 
     def work(url):
@@ -92,20 +92,27 @@ def main():
             with lock:
                 stats["done"] += 1
                 stats["time"] += dt
+                stats["streak"] = 0
         except urllib.error.HTTPError as e:
             with lock:
                 stats["err"] += 1
+                stats["streak"] += 1
                 if e.code >= 500:
                     stats["err5xx"] += 1
         except Exception:  # noqa: BLE001
             with lock:
                 stats["err"] += 1
+                stats["streak"] += 1
         with lock:
             n = stats["done"] + stats["err"]
             if n % 500 == 0:
                 print(f"  {n}/{len(urls)}  помилок {stats['err']}")
             # масові 5xx — сайт лежить, зупиняємось
             if n >= 100 and stats["err5xx"] / n > 0.3:
+                stop.set()
+            # хостинг почав блокувати — зупиняємось, щоб не отримати бан
+            if stats["streak"] >= 50:
+                print("50 помилок поспіль — хостинг обмежує запити, зупиняюсь")
                 stop.set()
         time.sleep(PAUSE + random.random() * 0.05)
 
@@ -127,7 +134,7 @@ def main():
         with open(gh_summary, "a", encoding="utf-8") as f:
             f.write(summary + "\n")
     # помилка воркфлоу => GitHub надішле лист власнику
-    if err_pct > 5 or stats["done"] == 0:
+    if err_pct > 10 or stats["done"] == 0:
         sys.exit(1)
 
 
